@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Joezora Cipher</title>
+	<!-- Favicon (Tab Image) -->
+	<link rel="icon" type="image/png" href="NLC Profile.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* ── Variables ── */
+    :root {
+      --gold:   #FFD700;
+      --red:    #FF4444;
+      --blue:   #4169E1;
+      --teal:   #4ECDC4;
+      --dark:   #0a0a14;
+      --card:   rgba(255,255,255,0.04);
+      --border: rgba(255,255,255,0.08);
+      --text:   #f0f0f0;
+      --muted:  rgba(255,255,255,0.4);
+      --r:      16px;
+      --mono:   'Space Mono', monospace;
+      --sans:   'Outfit', sans-serif;
+    }
+
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--dark);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* Mesh background */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background:
+        radial-gradient(ellipse 70% 50% at 15% 15%, rgba(255,215,0,.07) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 60% at 85% 85%, rgba(65,105,225,.09) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 40% at 55% 45%, rgba(255,68,68,.05) 0%, transparent 60%);
+      pointer-events: none; z-index: 0;
+    }
+
+    /* ── Wrapper ── */
+    .wrap {
+      position: relative; z-index: 1;
+      width: 100%; max-width: 540px;
+      padding: 28px 18px 24px;
+      display: flex; flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* ── Top Bar ── */
+    .topbar {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      margin-bottom: 28px;
+    }
+
+    .brand {
+      font-family: var(--mono);
+      font-size: 13px; font-weight: 700;
+      color: var(--gold); letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .brand em { color: var(--red); font-style: normal; }
+
+    /* Language Toggle */
+    .lang-toggle {
+      display: flex;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 50px; padding: 3px; gap: 2px;
+    }
+    .lang-toggle button {
+      all: unset; cursor: pointer;
+      font-family: var(--sans); font-size: 11px; font-weight: 700;
+      padding: 5px 13px; border-radius: 50px;
+      color: var(--muted); transition: all .2s;
+      letter-spacing: .5px;
+    }
+    .lang-toggle button.on {
+      background: linear-gradient(135deg, var(--gold), var(--red));
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(255,68,68,.3);
+    }
+    .lang-toggle button:hover:not(.on) { color: var(--text); }
+
+    /* ── Card ── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px; padding: 32px;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 30px 60px rgba(0,0,0,.45),
+                  inset 0 0 0 1px rgba(255,255,255,.03);
+      animation: up .45s cubic-bezier(.16,1,.3,1) both;
+    }
+
+    @keyframes up {
+      from { opacity:0; transform:translateY(20px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+
+    /* ── Page Title ── */
+    .title-block { text-align: center; margin-bottom: 26px; }
+    .title-block h1 {
+      font-size: 25px; font-weight: 800; letter-spacing: -.5px;
+      background: linear-gradient(90deg, var(--gold) 0%, var(--red) 50%, var(--blue) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .title-block p { font-size: 12.5px; color: var(--muted); margin-top: 5px; }
+    .title-bar {
+      width: 44px; height: 3px; margin: 9px auto 0;
+      background: linear-gradient(90deg, var(--gold), var(--red));
+      border-radius: 2px;
+    }
+
+    /* ── Tab Switcher ── */
+    .tabs {
+      display: flex; gap: 6px;
+      background: rgba(0,0,0,.25);
+      border: 1px solid var(--border);
+      border-radius: 12px; padding: 5px;
+      margin-bottom: 24px;
+    }
+    .tab {
+      flex: 1; padding: 10px;
+      border: none; border-radius: 9px;
+      font-family: var(--sans); font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: all .22s;
+      letter-spacing: .4px;
+      background: transparent; color: var(--muted);
+    }
+    .tab.on {
+      background: linear-gradient(135deg, var(--gold), var(--red));
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(255,68,68,.25);
+    }
+    .tab:hover:not(.on) { color: var(--text); background: rgba(255,255,255,.04); }
+
+    /* ── Panel ── */
+    .panel { display: none; }
+    .panel.on { display: block; }
+
+    /* ── Fields ── */
+    .field { margin-bottom: 18px; }
+    .field label {
+      display: block; font-size: 10.5px; font-weight: 700;
+      letter-spacing: 1.4px; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 7px;
+    }
+    .field input,
+    .field textarea {
+      width: 100%; padding: 12px 15px;
+      background: rgba(0,0,0,.3);
+      border: 1px solid var(--border);
+      border-radius: var(--r); color: var(--text);
+      font-family: var(--sans); font-size: 14.5px;
+      transition: border-color .2s, box-shadow .2s, background .2s;
+      outline: none; appearance: none;
+    }
+    .field input::placeholder,
+    .field textarea::placeholder { color: rgba(255,255,255,.18); font-weight: 300; }
+    .field input:focus,
+    .field textarea:focus {
+      border-color: rgba(255,215,0,.4);
+      background: rgba(255,215,0,.03);
+      box-shadow: 0 0 0 3px rgba(255,215,0,.08);
+    }
+    .field textarea { min-height: 105px; resize: vertical; line-height: 1.6; }
+
+    /* ── Buttons ── */
+    .btn {
+      width: 100%; padding: 14px;
+      border: none; border-radius: var(--r);
+      font-family: var(--sans); font-size: 14.5px; font-weight: 700;
+      cursor: pointer; letter-spacing: .8px; text-transform: uppercase;
+      position: relative; overflow: hidden;
+      transition: transform .18s, box-shadow .18s;
+    }
+    .btn-main {
+      background: linear-gradient(135deg, var(--gold) 0%, var(--red) 55%, var(--blue) 100%);
+      color: #fff;
+    }
+    .btn-main::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, transparent 30%, rgba(255,255,255,.15) 55%, transparent 80%);
+      transform: translateX(-100%);
+      transition: transform .45s ease;
+    }
+    .btn-main:hover { transform:translateY(-2px); box-shadow:0 10px 28px rgba(255,68,68,.3); }
+    .btn-main:hover::after { transform: translateX(100%); }
+    .btn-main:active { transform: translateY(0); }
+
+    /* ── Output ── */
+    .out-section { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--border); }
+    .out-header {
+      display: flex; align-items: center;
+      justify-content: space-between; margin-bottom: 9px;
+    }
+    .out-section label {
+      display: block; font-size: 10.5px; font-weight: 700;
+      letter-spacing: 1.4px; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 0;
+    }
+    .btn-copy {
+      all: unset; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 4px;
+      font-family: var(--sans); font-size: 11px; font-weight: 700;
+      color: var(--muted); padding: 4px 10px;
+      border: 1px solid var(--border); border-radius: 50px;
+      letter-spacing: .4px; transition: all .2s;
+    }
+    .btn-copy:hover { color: var(--teal); border-color: rgba(78,205,196,.4); background: rgba(78,205,196,.06); }
+    .btn-copy.copied { color: var(--teal); border-color: rgba(78,205,196,.4); background: rgba(78,205,196,.1); }
+    .result-box {
+      background: rgba(0,0,0,.45);
+      border: 1px solid rgba(65,105,225,.2);
+      border-radius: var(--r); padding: 15px;
+      color: var(--teal); font-family: var(--mono);
+      font-size: 13px; min-height: 58px;
+      word-break: break-all; line-height: 1.7;
+      transition: border-color .3s;
+    }
+    .result-box:not(:empty) {
+      border-color: rgba(78,205,196,.3);
+      box-shadow: 0 0 18px rgba(78,205,196,.06);
+    }
+    .result-box:empty::before {
+      content: attr(data-ph);
+      color: rgba(255,255,255,.15);
+      font-family: var(--sans); font-size: 13px; font-style: italic;
+    }
+
+    /* ── Status Pill ── */
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; font-weight: 600; padding: 4px 10px;
+      border-radius: 50px; margin-top: 10px;
+    }
+    .pill.ok  { background:rgba(78,205,196,.12); color:var(--teal); border:1px solid rgba(78,205,196,.2); }
+    .pill.err { background:rgba(255,68,68,.12);  color:#ff8888;      border:1px solid rgba(255,68,68,.2); }
+    .pill::before { content:''; width:5px; height:5px; border-radius:50%; background:currentColor; }
+
+    /* ── Footer ── */
+    footer {
+      position: relative; z-index: 1;
+      width: 100%; max-width: 540px;
+      padding: 0 18px 26px; margin-top: auto;
+    }
+    .foot-inner {
+      border-top: 1px solid var(--border); padding-top: 18px;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 8px;
+    }
+    .copy { font-size: 11.5px; color: var(--muted); }
+    .copy strong { color: var(--gold); font-weight: 700; }
+    .foot-badge {
+      font-family: var(--mono); font-size: 10px;
+      color: rgba(255,255,255,.18); letter-spacing: 1px;
+      text-transform: uppercase; padding: 3px 9px;
+      border: 1px solid rgba(255,255,255,.07); border-radius: 50px;
+    }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,215,0,.3); border-radius: 3px; }
+
+    /* ── Responsive ── */
+    @media (max-width: 480px) {
+      .wrap { padding: 18px 12px 20px; }
+      .card { padding: 22px 18px; }
+      .title-block h1 { font-size: 21px; }
+      .btn { font-size: 13px; padding: 13px; }
+      .foot-inner { justify-content: center; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="lang-toggle">
+      <button id="btn-en" class="on" onclick="setLang('en')">EN</button>
+      <button id="btn-ms" onclick="setLang('ms')">BM</button>
+    </div>
+  </header>
+
+  <!-- Card -->
+  <main class="card">
+
+    <div class="title-block">
+      <h1>Joezora Cipher</h1>
+      <div class="title-bar"></div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab on" id="tab-enc" onclick="switchTab('enc')" id="tab-enc">🔒 <span id="t-enc-label">Encrypt</span></button>
+      <button class="tab"    id="tab-dec" onclick="switchTab('dec')" id="tab-dec">🔓 <span id="t-dec-label">Decrypt</span></button>
+    </div>
+
+    <!-- ── ENCRYPT PANEL ── -->
+    <div class="panel on" id="panel-enc">
+      <div class="field">
+        <label id="t-key-enc">Secret Key</label>
+        <input type="text" id="enc-key" placeholder="Enter your secret key...">
+      </div>
+      <div class="field">
+        <label id="t-plain">Plaintext Message</label>
+        <textarea id="enc-plain" placeholder="Type your message here..."></textarea>
+      </div>
+      <button class="btn btn-main" onclick="doEncrypt()">
+        <span id="t-enc-btn">🔒 Encrypt</span>
+      </button>
+      <div class="out-section">
+        <div class="out-header">
+          <label id="t-enc-out">Encrypted Output (Hex)</label>
+          <button class="btn-copy" id="copy-enc" onclick="copyResult('enc-output','copy-enc')" style="display:none">
+            <span id="copy-enc-icon">⎘</span> <span id="t-copy-enc">Copy</span>
+          </button>
+        </div>
+        <div id="enc-output" class="result-box" data-ph="Ciphertext output will appear here..."></div>
+      </div>
+    </div>
+
+    <!-- ── DECRYPT PANEL ── -->
+    <div class="panel" id="panel-dec">
+      <div class="field">
+        <label id="t-key-dec">Secret Key</label>
+        <input type="text" id="dec-key" placeholder="Enter your secret key...">
+      </div>
+      <div class="field">
+        <label id="t-cipher">Ciphertext (Hex)</label>
+        <textarea id="dec-cipher" placeholder="Paste hex ciphertext here..."></textarea>
+      </div>
+      <button class="btn btn-main" onclick="doDecrypt()">
+        <span id="t-dec-btn">🔓 Decrypt</span>
+      </button>
+      <div class="out-section">
+        <div class="out-header">
+          <label id="t-dec-out">Decrypted Result (Plaintext)</label>
+          <button class="btn-copy" id="copy-dec" onclick="copyResult('dec-output','copy-dec')" style="display:none">
+            <span id="copy-dec-icon">⎘</span> <span id="t-copy-dec">Copy</span>
+          </button>
+        </div>
+        <div id="dec-output" class="result-box" data-ph="Decrypted plaintext will appear here..."></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Footer -->
+<footer>
+  <div class="foot-inner">
+    <p class="copy">© 2026 <strong>NerdJoe</strong>. All rights reserved.</p>
+  </div>
+</footer>
+
+<script>
+/* ══════════════════════════════════════════
+   CIPHER LOGIC
+══════════════════════════════════════════ */
+const MAP = {
+  " ":0,"a":1,"A":2,"b":3,"B":4,"c":5,"C":6,"d":7,"D":8,"e":9,"E":10,
+  "f":11,"F":12,"g":13,"G":14,"h":15,"H":16,"i":17,"I":18,"j":19,"J":20,
+  "k":21,"K":22,"l":23,"L":24,"m":25,"M":26,"n":27,"N":28,"o":29,"O":30,
+  "p":31,"P":32,"q":33,"Q":34,"r":35,"R":36,"s":37,"S":38,"t":39,"T":40,
+  "u":41,"U":42,"v":43,"V":44,"w":45,"W":46,"x":47,"X":48,"y":49,"Y":50,
+  "z":51,"Z":52
+};
+const RMAP = Object.fromEntries(Object.entries(MAP).map(([k,v])=>[v,k]));
+
+function doEncrypt() {
+  const key   = document.getElementById('enc-key').value;
+  const plain = document.getElementById('enc-plain').value;
+  const out   = document.getElementById('enc-output');
+
+  if (!key)   return showPill(out, T('Please enter a secret key.', 'Sila masukkan kunci rahsia.'), 'err');
+  if (!plain) return showPill(out, T('Message cannot be empty.', 'Mesej tidak boleh kosong.'), 'err');
+
+  const K = key.length;
+  const vigenere = [...plain].map((ch, i) => {
+    const c = MAP[ch] ?? 0;
+    const k = MAP[key[i % K]] ?? 0;
+    return (c + k) % 53;
+  });
+
+  const hex = vigenere.map((v, i) =>
+    ((v * K) + (i + 1)).toString(16).toUpperCase().padStart(2,'0')
+  ).join(' ');
+
+  out.innerText = hex;
+  document.getElementById('copy-enc').style.display = 'inline-flex';
+}
+
+function doDecrypt() {
+  const key    = document.getElementById('dec-key').value;
+  const cipher = document.getElementById('dec-cipher').value.trim();
+  const out    = document.getElementById('dec-output');
+
+  if (!key)    return showPill(out, T('Please enter a secret key.', 'Sila masukkan kunci rahsia.'), 'err');
+  if (!cipher) return showPill(out, T('Ciphertext cannot be empty.', 'Ciphertext tidak boleh kosong.'), 'err');
+
+  const K      = key.length;
+  const hexArr = cipher.split(' ').filter(h => h.trim());
+
+  const vigenere = hexArr.map((h, i) =>
+    Math.round((parseInt(h, 16) - (i + 1)) / K)
+  );
+
+  let plain = '';
+  for (let i = 0; i < vigenere.length; i++) {
+    const kv   = MAP[key[i % K]] ?? 0;
+    const orig = ((vigenere[i] - kv) % 53 + 53) % 53;
+    plain += RMAP[orig] ?? '';
+  }
+
+  out.innerText = plain ||
+    T('No output — please check your key and ciphertext.',
+      'Tiada output — sila semak kunci dan ciphertext anda.');
+
+  if (plain) document.getElementById('copy-dec').style.display = 'inline-flex';
+}
+
+function copyResult(outputId, btnId) {
+  const text = document.getElementById(outputId).innerText.trim();
+  if (!text) return;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn  = document.getElementById(btnId);
+    const icon = document.getElementById(btnId + '-icon');
+    const lbl  = btnId === 'copy-enc'
+      ? document.getElementById('t-copy-enc')
+      : document.getElementById('t-copy-dec');
+    btn.classList.add('copied');
+    icon.textContent = '✓';
+    lbl.textContent  = T('Copied!', 'Disalin!');
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      icon.textContent = '⎘';
+      lbl.textContent  = T('Copy', 'Salin');
+    }, 2000);
+  });
+}
+
+function showPill(anchor, msg, type) {
+  // Remove old pills
+  anchor.parentNode.querySelectorAll('.pill').forEach(p => p.remove());
+  const pill = document.createElement('div');
+  pill.className = 'pill ' + type;
+  pill.textContent = msg;
+  anchor.after(pill);
+  setTimeout(() => pill.remove(), 3500);
+}
+
+/* ══════════════════════════════════════════
+   TAB SWITCHER
+══════════════════════════════════════════ */
+function switchTab(t) {
+  ['enc','dec'].forEach(id => {
+    document.getElementById('panel-' + id).classList.toggle('on', id === t);
+    document.getElementById('tab-'   + id).classList.toggle('on', id === t);
+  });
+}
+
+/* ══════════════════════════════════════════
+   LANGUAGE SYSTEM
+══════════════════════════════════════════ */
+let lang = localStorage.getItem('jz-lang') || 'en';
+
+// Translation helper — T(english, malay)
+function T(en, ms) { return lang === 'ms' ? ms : en; }
+
+const STRINGS = {
+  'enc-label': { en:'Encrypt',                          ms:'Sulit' },
+  'dec-label': { en:'Decrypt',                          ms:'Nyahsulit' },
+  'key-enc':   { en:'Secret Key',                       ms:'Kunci Rahsia' },
+  plain:       { en:'Plaintext Message',                ms:'Mesej Asal' },
+  'enc-btn':   { en:'🔒 Encrypt',                       ms:'🔒 Sulit' },
+  'enc-out':   { en:'Encrypted Output (Hex)',           ms:'Hasil Sulit (Hex)' },
+  'enc-ph':    { en:'Ciphertext output will appear here...', ms:'Output teks sifer akan terpapar di sini...' },
+  'key-dec':   { en:'Secret Key',                       ms:'Kunci Rahsia' },
+  cipher:      { en:'Ciphertext (Hex)',                 ms:'Teks sifer (Hex)' },
+  'dec-btn':   { en:'🔓 Decrypt',                       ms:'🔓 Nyahsulit' },
+  'dec-out':   { en:'Decrypted Result (Plaintext)',     ms:'Hasil Nyahsulit (Plaintext)' },
+  'dec-ph':    { en:'Decrypted plaintext will appear here...', ms:'Teks biasa yang dinyahsulit akan terpapar di sini...' },
+  'enc-key-ph':{ en:'Enter your secret key...',         ms:'Masukkan kunci rahsia anda...' },
+  'dec-key-ph':{ en:'Enter your secret key...',         ms:'Masukkan kunci rahsia anda...' },
+  'plain-ph':  { en:'Type your message here...',        ms:'Taip mesej anda di sini...' },
+  'cipher-ph': { en:'Paste hex ciphertext here...',     ms:'Tampal teks sifer hex di sini...' },
+  copy:        { en:'Copy',                             ms:'Salin' },
+};
+
+function setLang(l) {
+  lang = l;
+  localStorage.setItem('jz-lang', l);
+  document.documentElement.lang = l === 'ms' ? 'ms' : 'en';
+
+  document.getElementById('btn-en').classList.toggle('on', l === 'en');
+  document.getElementById('btn-ms').classList.toggle('on', l === 'ms');
+
+  // Apply strings
+  const S = STRINGS;
+  document.getElementById('t-enc-label').textContent  = S['enc-label'][l];
+  document.getElementById('t-dec-label').textContent  = S['dec-label'][l];
+  document.getElementById('t-key-enc').textContent    = S['key-enc'][l];
+  document.getElementById('t-plain').textContent      = S.plain[l];
+  document.getElementById('t-enc-btn').innerHTML      = S['enc-btn'][l];
+  document.getElementById('t-enc-out').textContent    = S['enc-out'][l];
+  document.getElementById('t-key-dec').textContent    = S['key-dec'][l];
+  document.getElementById('t-cipher').textContent     = S.cipher[l];
+  document.getElementById('t-dec-btn').innerHTML      = S['dec-btn'][l];
+  document.getElementById('t-dec-out').textContent    = S['dec-out'][l];
+  document.getElementById('t-copy-enc').textContent   = S.copy[l];
+  document.getElementById('t-copy-dec').textContent   = S.copy[l];
+
+  // Placeholders
+  document.getElementById('enc-key').placeholder    = S['enc-key-ph'][l];
+  document.getElementById('dec-key').placeholder    = S['dec-key-ph'][l];
+  document.getElementById('enc-plain').placeholder  = S['plain-ph'][l];
+  document.getElementById('dec-cipher').placeholder = S['cipher-ph'][l];
+
+  // Output box data-ph
+  document.getElementById('enc-output').setAttribute('data-ph', S['enc-ph'][l]);
+  document.getElementById('dec-output').setAttribute('data-ph', S['dec-ph'][l]);
+}
+
+// Init
+setLang(lang);
+</script>
+</body>
+</html>
